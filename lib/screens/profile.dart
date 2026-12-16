@@ -71,10 +71,7 @@ class ProfileTab extends StatelessWidget {
         const SizedBox(height: 12),
         Section(children: [
           MenuRow(Icons.logout_rounded, 'Chiqish', color: c.danger, onTap: () {
-            appState.set(() {
-              appState.tab = 0;
-              appState.promoShown = false;
-            });
+            appState.signOut();
             Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const WelcomeScreen()), (_) => false);
           }),
         ]),

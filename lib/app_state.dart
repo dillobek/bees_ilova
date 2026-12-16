@@ -38,6 +38,26 @@ class AppState extends ChangeNotifier {
     Member('Z', 'Zahro', '3 yosh', const Color(0xFFE8DCB0)),
   ];
 
+  /// API'dan olingan JWT (Bearer). Hozircha faqat xotirada — ilova yopilsa qayta kiriladi.
+  String? accessToken;
+
+  /// API javobidagi foydalanuvchi ma'lumotlari bilan kirish.
+  void signIn(String token, Map<String, dynamic> user) => set(() {
+        accessToken = token;
+        final f = user['firstName']?.toString() ?? '';
+        if (f.isNotEmpty) firstName = f;
+        lastName = user['lastName']?.toString() ?? '';
+        final p = (user['phone']?.toString() ?? '').replaceAll(RegExp(r'\D'), '');
+        if (p.length >= 9) phone = p.substring(p.length - 9);
+        members.first = Member(firstName.isEmpty ? 'S' : firstName[0].toUpperCase(), 'Siz', '$firstName $lastName'.trim(), kYellow);
+      });
+
+  void signOut() => set(() {
+        accessToken = null;
+        tab = 0;
+        promoShown = false;
+      });
+
   int get plusCount => members.where((m) => m.selected).length;
   int get plusTotal => plusCount * plusPrice;
 

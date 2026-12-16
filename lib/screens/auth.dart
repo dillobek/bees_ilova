@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../api.dart';
 import '../app_state.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -100,21 +101,52 @@ class _PhoneScreenState extends State<PhoneScreen> {
     return parts.join(' ');
   }
 
-  void _submit() {
-    if (digits.length != 9) return;
-    final exists = digits == demoExistingPhone;
-    if (mode == 1 && exists) {
-      _showExists();
-      return;
-    }
-    if (mode == 0 && !exists) {
-      // API: 404 PHONE_NOT_REGISTERED → Ro'yxatdan o'tish
-      setState(() => mode = 1);
-      toast(context, "Bu raqam ro'yxatdan o'tmagan — ro'yxatdan o'ting");
-      return;
-    }
+  bool loading = false;
+
+  String get e164 => '+998$digits';
+
+  void _openOtp({required bool isNew, String? challengeId, int resendIn = 60}) {
     appState.phone = digits;
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => OtpScreen(phone: formatted, isNew: mode == 1)));
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => OtpScreen(phone: formatted, e164: e164, isNew: isNew, challengeId: challengeId, resendIn: resendIn),
+    ));
+  }
+
+  /// SMS so'rash. API'da: register + raqam bor → 409 PHONE_EXISTS, login + raqam yo'q → 404 PHONE_NOT_REGISTERED.
+  Future<void> _request(int forMode) async {
+    if (!apiEnabled) {
+      final exists = digits == demoExistingPhone;
+      if (forMode == 1 && exists) return _showExists();
+      if (forMode == 0 && !exists) return _notRegistered();
+      return _openOtp(isNew: forMode == 1);
+    }
+    setState(() => loading = true);
+    try {
+      final ch = await api.phoneStart(e164, forMode == 0 ? 'login' : 'register');
+      if (!mounted) return;
+      _openOtp(isNew: forMode == 1, challengeId: ch.challengeId, resendIn: ch.resendIn);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.code == 'PHONE_EXISTS') {
+        _showExists();
+      } else if (e.code == 'PHONE_NOT_REGISTERED') {
+        _notRegistered();
+      } else {
+        toast(context, e.message);
+      }
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  void _notRegistered() {
+    setState(() => mode = 1);
+    toast(context, "Bu raqam ro'yxatdan o'tmagan — ro'yxatdan o'ting");
+  }
+
+  void _submit() {
+    if (digits.length != 9 || loading) return;
+    _request(mode);
   }
 
   void _showExists() {
@@ -143,8 +175,7 @@ class _PhoneScreenState extends State<PhoneScreen> {
           PrimaryButton('Kirish', onTap: () {
             Navigator.of(ctx).pop();
             setState(() => mode = 0);
-            appState.phone = digits;
-            Navigator.of(context).push(MaterialPageRoute(builder: (_) => OtpScreen(phone: formatted, isNew: false)));
+            _request(0);
           }),
           const SizedBox(height: 6),
           GhostButton('Boshqa raqam', onTap: () {
@@ -200,14 +231,16 @@ class _PhoneScreenState extends State<PhoneScreen> {
                     Container(width: 2, height: 24, margin: const EdgeInsets.only(left: 2), color: kYellow),
                   ]),
                 ),
-                const SizedBox(height: 12),
-                Text("Demo: 90 123 45 67 — ro'yxatdan o'tgan raqam", style: TextStyle(fontSize: 12.5, color: c.muted)),
+                if (!apiEnabled) ...[
+                  const SizedBox(height: 12),
+                  Text("Demo: 90 123 45 67 — ro'yxatdan o'tgan raqam", style: TextStyle(fontSize: 12.5, color: c.muted)),
+                ],
               ]),
             ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-            child: PrimaryButton('Kod olish', onTap: digits.length == 9 ? _submit : null),
+            child: PrimaryButton(loading ? 'Yuborilmoqda…' : 'Kod olish', onTap: digits.length == 9 && !loading ? _submit : null),
           ),
           Keypad(
             onKey: (k) => setState(() {
@@ -246,9 +279,12 @@ class _UzFlag extends StatelessWidget {
 // ─── SMS kod ────────────────────────────────────────
 
 class OtpScreen extends StatefulWidget {
-  const OtpScreen({super.key, required this.phone, required this.isNew});
-  final String phone;
+  const OtpScreen({super.key, required this.phone, required this.e164, required this.isNew, this.challengeId, this.resendIn = 60});
+  final String phone; // ko'rsatish uchun: "90 123 45 67"
+  final String e164; // "+998901234567"
   final bool isNew;
+  final String? challengeId; // API rejimida
+  final int resendIn;
 
   @override
   State<OtpScreen> createState() => _OtpScreenState();
@@ -258,16 +294,68 @@ class _OtpScreenState extends State<OtpScreen> {
   String code = '';
   int seconds = 60;
   Timer? _t;
+  String? challengeId;
+  bool busy = false;
 
   @override
   void initState() {
     super.initState();
-    _start();
+    challengeId = widget.challengeId;
+    _start(widget.resendIn);
   }
 
-  void _start() {
+  Future<void> _resend() async {
+    if (!apiEnabled) return setState(() => _start(60));
+    setState(() => busy = true);
+    try {
+      final ch = await api.phoneStart(widget.e164, widget.isNew ? 'register' : 'login');
+      if (!mounted) return;
+      setState(() {
+        challengeId = ch.challengeId;
+        code = '';
+        _start(ch.resendIn);
+      });
+      toast(context, 'Yangi kod yuborildi');
+    } on ApiException catch (e) {
+      if (mounted) toast(context, e.message);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> _verify() async {
+    if (!apiEnabled) {
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+      if (!mounted) return;
+      if (widget.isNew) {
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileSetupScreen()));
+      } else {
+        enterApp(context);
+      }
+      return;
+    }
+    setState(() => busy = true);
+    try {
+      final r = await api.phoneVerify(challengeId!, code);
+      if (!mounted) return;
+      if (r.needsProfile) {
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProfileSetupScreen(registrationToken: r.registrationToken)));
+      } else {
+        appState.signIn(r.accessToken!, r.user);
+        enterApp(context);
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => code = '');
+      toast(context, e.message);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  void _start(int from) {
     _t?.cancel();
-    seconds = 60;
+    seconds = from;
     _t = Timer.periodic(const Duration(seconds: 1), (t) {
       if (!mounted) return;
       setState(() => seconds = seconds > 0 ? seconds - 1 : 0);
@@ -282,18 +370,9 @@ class _OtpScreenState extends State<OtpScreen> {
   }
 
   void _onKey(String k) {
-    if (code.length >= 6) return;
+    if (code.length >= 6 || busy) return;
     setState(() => code += k);
-    if (code.length == 6) {
-      Future.delayed(const Duration(milliseconds: 350), () {
-        if (!mounted) return;
-        if (widget.isNew) {
-          Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileSetupScreen()));
-        } else {
-          enterApp(context);
-        }
-      });
-    }
+    if (code.length == 6) _verify();
   }
 
   @override
@@ -336,12 +415,16 @@ class _OtpScreenState extends State<OtpScreen> {
                 ]),
                 const SizedBox(height: 20),
                 Center(
-                  child: seconds > 0
-                      ? Text('Qayta yuborish · 0:${seconds.toString().padLeft(2, '0')}', style: TextStyle(fontSize: 14, color: c.muted))
-                      : GestureDetector(onTap: () => setState(_start), child: const Text('Kodni qayta yuborish', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
+                  child: busy
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: kYellow))
+                      : seconds > 0
+                          ? Text('Qayta yuborish · ${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}', style: TextStyle(fontSize: 14, color: c.muted))
+                          : GestureDetector(onTap: _resend, child: const Text('Kodni qayta yuborish', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
                 ),
-                const SizedBox(height: 10),
-                Center(child: Text('Demo: istalgan 6 ta raqam', style: TextStyle(fontSize: 12.5, color: c.faint))),
+                if (!apiEnabled) ...[
+                  const SizedBox(height: 10),
+                  Center(child: Text('Demo: istalgan 6 ta raqam', style: TextStyle(fontSize: 12.5, color: c.faint))),
+                ],
               ]),
             ),
           ),
@@ -355,7 +438,8 @@ class _OtpScreenState extends State<OtpScreen> {
 // ─── Profil yaratish (yangi raqam) ──────────────────
 
 class ProfileSetupScreen extends StatefulWidget {
-  const ProfileSetupScreen({super.key});
+  const ProfileSetupScreen({super.key, this.registrationToken});
+  final String? registrationToken; // API rejimida phone/verify bergan token
 
   @override
   State<ProfileSetupScreen> createState() => _ProfileSetupScreenState();
@@ -366,6 +450,40 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   final last = TextEditingController();
   final birth = TextEditingController();
   int gender = 0;
+  bool busy = false;
+
+  Future<void> _done() async {
+    final firstName = first.text.trim();
+    final lastName = last.text.trim();
+    String? birthDate;
+    if (birth.text.trim().isNotEmpty) {
+      birthDate = parseBirthDate(birth.text);
+      if (birthDate == null) return toast(context, "Tug'ilgan sanani kk.oo.yyyy ko'rinishida yozing");
+    }
+    if (!apiEnabled || widget.registrationToken == null) {
+      appState.firstName = firstName;
+      appState.lastName = lastName;
+      return enterApp(context);
+    }
+    setState(() => busy = true);
+    try {
+      final r = await api.phoneRegister(
+        registrationToken: widget.registrationToken!,
+        firstName: firstName,
+        lastName: lastName,
+        birthDate: birthDate,
+        gender: gender == 0 ? 'MALE' : 'FEMALE',
+        language: appState.lang == 'RU' ? 'RU' : 'UZ',
+      );
+      if (!mounted) return;
+      appState.signIn(r.accessToken!, r.user);
+      enterApp(context);
+    } on ApiException catch (e) {
+      if (mounted) toast(context, e.message);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -432,13 +550,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
             const SizedBox(height: 16),
             Seg(items: const ['Erkak', 'Ayol'], value: gender, onChanged: (v) => setState(() => gender = v)),
             const Spacer(),
-            PrimaryButton('Tayyor', onTap: first.text.trim().isEmpty
-                ? null
-                : () {
-                    appState.firstName = first.text.trim();
-                    appState.lastName = last.text.trim();
-                    enterApp(context);
-                  }),
+            PrimaryButton(busy ? 'Saqlanmoqda…' : 'Tayyor', onTap: first.text.trim().isEmpty || busy ? null : _done),
           ]),
         ),
       ),
