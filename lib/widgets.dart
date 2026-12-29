@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'theme.dart';
 
@@ -71,10 +72,10 @@ class BeesLogo extends StatelessWidget {
   }
 }
 
-// ─── Tugmalar ───────────────────────────────────────
+// ─── Tugmalar (iOS: bosilganda xiralashadi, to'lqin yo'q) ───
 
-class Tap extends StatelessWidget {
-  const Tap({super.key, required this.child, this.onTap, this.radius = 18, this.color, this.gradient, this.border});
+class Tap extends StatefulWidget {
+  const Tap({super.key, required this.child, this.onTap, this.radius = 14, this.color, this.gradient, this.border});
   final Widget child;
   final VoidCallback? onTap;
   final double radius;
@@ -83,43 +84,65 @@ class Tap extends StatelessWidget {
   final BoxBorder? border;
 
   @override
-  Widget build(BuildContext context) {
-    final r = BorderRadius.circular(radius);
-    return DecoratedBox(
-      decoration: BoxDecoration(color: color, gradient: gradient, borderRadius: r, border: border),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(borderRadius: r, onTap: onTap, child: child),
-      ),
-    );
+  State<Tap> createState() => _TapState();
+}
+
+class _TapState extends State<Tap> {
+  bool down = false;
+
+  void _set(bool v) {
+    if (widget.onTap != null && v != down) setState(() => down = v);
   }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: widget.onTap != null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          onTapDown: (_) => _set(true),
+          onTapUp: (_) => _set(false),
+          onTapCancel: () => _set(false),
+          child: AnimatedOpacity(
+            duration: Duration(milliseconds: down ? 0 : 160),
+            opacity: down ? .55 : 1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: widget.color, gradient: widget.gradient, borderRadius: BorderRadius.circular(widget.radius), border: widget.border),
+              child: widget.child,
+            ),
+          ),
+        ),
+      );
 }
 
 class PrimaryButton extends StatelessWidget {
-  const PrimaryButton(this.label, {super.key, this.onTap, this.gold = false, this.icon});
+  const PrimaryButton(this.label, {super.key, this.onTap, this.gold = false, this.icon, this.loading = false});
   final String label;
   final VoidCallback? onTap;
   final bool gold;
   final IconData? icon;
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final fg = gold ? kInk : c.priText;
-    return Container(
-      height: 56,
-      decoration: gold
-          ? BoxDecoration(borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: Color(0x66D6A000), blurRadius: 24, offset: Offset(0, 12), spreadRadius: -10)])
-          : null,
-      child: Tap(
-        onTap: onTap,
-        color: gold ? null : (onTap == null ? c.pri.withValues(alpha: .35) : c.pri),
-        gradient: gold ? kGold : null,
-        child: Center(
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (icon != null) ...[Icon(icon, size: 19, color: fg), const SizedBox(width: 8)],
-            Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: gold ? FontWeight.w800 : FontWeight.w700, color: fg))),
-          ]),
+    final enabled = onTap != null && !loading;
+    return SizedBox(
+      height: 50,
+      child: Opacity(
+        opacity: enabled || loading ? 1 : .4,
+        child: Tap(
+          onTap: enabled ? onTap : null,
+          color: gold ? kYellow : c.pri,
+          child: Center(
+            child: loading
+                ? CupertinoActivityIndicator(color: fg)
+                : Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (icon != null) ...[Icon(icon, size: 19, color: fg), const SizedBox(width: 8)],
+                    Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, letterSpacing: -.2, color: fg))),
+                  ]),
+          ),
         ),
       ),
     );
@@ -134,9 +157,35 @@ class GhostButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        height: 52,
-        child: Tap(onTap: onTap, child: Center(child: Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: color ?? context.c.text)))),
+        height: 50,
+        child: Tap(onTap: onTap, child: Center(child: Text(label, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: color ?? context.c.tint)))),
       );
+}
+
+/// Kulrang to'ldirilgan ikkinchi darajali tugma (iOS "tinted/gray" uslubi).
+class SoftButton extends StatelessWidget {
+  const SoftButton(this.label, {super.key, this.onTap, this.icon, this.color});
+  final String label;
+  final VoidCallback? onTap;
+  final IconData? icon;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final fg = color ?? c.text;
+    return SizedBox(
+      height: 50,
+      child: Tap(
+        onTap: onTap,
+        color: c.surf,
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          if (icon != null) ...[Icon(icon, size: 18, color: fg), const SizedBox(width: 7)],
+          Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: fg))),
+        ]),
+      ),
+    );
+  }
 }
 
 class CircleBtn extends StatelessWidget {
@@ -149,18 +198,18 @@ class CircleBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Tooltip(
-      message: tooltip ?? '',
+    return Semantics(
+      label: tooltip,
       child: SizedBox(
-        width: 44,
-        height: 44,
+        width: 38,
+        height: 38,
         child: Stack(children: [
-          Positioned.fill(child: Tap(radius: 22, color: c.surf, onTap: onTap, child: Icon(icon, size: 21, color: c.text))),
+          Positioned.fill(child: Tap(radius: 19, color: c.surf, onTap: onTap, child: Icon(icon, size: 20, color: c.text))),
           if (dot)
             Positioned(
-              top: 11,
-              right: 12,
-              child: Container(width: 8, height: 8, decoration: BoxDecoration(color: kYellow, shape: BoxShape.circle, border: Border.all(color: c.surf, width: 2))),
+              top: 7,
+              right: 8,
+              child: Container(width: 9, height: 9, decoration: BoxDecoration(color: c.danger, shape: BoxShape.circle, border: Border.all(color: c.surf, width: 1.5))),
             ),
         ]),
       ),
@@ -168,30 +217,140 @@ class CircleBtn extends StatelessWidget {
   }
 }
 
+/// iOS navigatsiya paneli: "‹ Orqaga", markazda sarlavha, o'ngda amal.
 class TopBar extends StatelessWidget {
-  const TopBar({super.key, this.title = '', this.trailing});
+  const TopBar({super.key, this.title = '', this.trailing, this.backLabel});
   final String title;
   final Widget? trailing;
+  final String? backLabel;
 
   @override
-  Widget build(BuildContext context) => Row(children: [
-        CircleBtn(Icons.arrow_back_ios_new_rounded, tooltip: 'Orqaga', onTap: () => Navigator.of(context).maybePop()),
-        Expanded(child: Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
-        trailing ?? const SizedBox(width: 44),
-      ]);
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return SizedBox(
+      height: 44,
+      child: Stack(alignment: Alignment.center, children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 96),
+          child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, letterSpacing: -.3)),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Tap(
+            onTap: () => Navigator.of(context).maybePop(),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(0, 8, 8, 8),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(CupertinoIcons.chevron_back, size: 26, color: c.tint),
+                Text(backLabel ?? appBack(), style: TextStyle(fontSize: 17, color: c.tint)),
+              ]),
+            ),
+          ),
+        ),
+        if (trailing != null) Align(alignment: Alignment.centerRight, child: trailing!),
+      ]),
+    );
+  }
 }
 
+/// "Orqaga" matni joriy tilda (widgets.dart app_state'ga bog'lanmasligi uchun sozlanadi).
+String Function() appBack = () => 'Orqaga';
+
+/// iOS katta sarlavhasi (Large Title).
 class PageTitle extends StatelessWidget {
   const PageTitle(this.title, {super.key, this.trailing});
   final String title;
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) => Row(children: [
-        Expanded(child: Text(title, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -1))),
-        if (trailing != null) trailing!,
-      ]);
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Expanded(child: Text(title, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w700, letterSpacing: -.9, height: 1.15))),
+          if (trailing != null) trailing!,
+        ]),
+      );
 }
+
+/// Guruh sarlavhasi (iOS ro'yxat bo'limlari ustidagi kichik matn).
+class GroupLabel extends StatelessWidget {
+  const GroupLabel(this.text, {super.key, this.action, this.onAction});
+  final String text;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(child: Text(text, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -.5))),
+        if (action != null) Tap(onTap: onAction, child: Text(action!, style: TextStyle(fontSize: 16, color: c.tint))),
+      ]),
+    );
+  }
+}
+
+/// iOS yuklanish belgisi.
+class IosLoader extends StatelessWidget {
+  const IosLoader({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Padding(padding: EdgeInsets.symmetric(vertical: 32), child: Center(child: CupertinoActivityIndicator(radius: 12)));
+}
+
+/// Bo'sh yoki xato holat: belgi, matn va (ixtiyoriy) tugma.
+class EmptyState extends StatelessWidget {
+  const EmptyState({super.key, required this.icon, required this.title, this.action, this.onAction});
+  final IconData icon;
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
+      child: Column(children: [
+        Icon(icon, size: 48, color: c.faint),
+        const SizedBox(height: 12),
+        Text(title, textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: c.muted)),
+        if (action != null) ...[
+          const SizedBox(height: 10),
+          Tap(onTap: onAction, child: Padding(padding: const EdgeInsets.all(6), child: Text(action!, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.tint)))),
+        ],
+      ]),
+    );
+  }
+}
+
+/// iOS ogohlantirish oynasi. [destructive] — tasdiqlash tugmasi qizil.
+Future<bool> iosConfirm(BuildContext context, {required String title, String? message, required String confirm, required String cancel, bool destructive = false}) async {
+  final ok = await showCupertinoDialog<bool>(
+    context: context,
+    barrierDismissible: true,
+    builder: (ctx) => CupertinoAlertDialog(
+      title: Text(title),
+      content: message == null ? null : Padding(padding: const EdgeInsets.only(top: 4), child: Text(message)),
+      actions: [
+        CupertinoDialogAction(onPressed: () => Navigator.pop(ctx, false), child: Text(cancel)),
+        CupertinoDialogAction(isDefaultAction: !destructive, isDestructiveAction: destructive, onPressed: () => Navigator.pop(ctx, true), child: Text(confirm)),
+      ],
+    ),
+  );
+  return ok == true;
+}
+
+Future<void> iosInfo(BuildContext context, {required String title, String? message, required String ok}) => showCupertinoDialog<void>(
+      context: context,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: Text(title),
+        content: message == null ? null : Padding(padding: const EdgeInsets.only(top: 4), child: Text(message)),
+        actions: [CupertinoDialogAction(isDefaultAction: true, onPressed: () => Navigator.pop(ctx), child: Text(ok))],
+      ),
+    );
 
 // ─── Kiritish ───────────────────────────────────────
 
@@ -210,25 +369,25 @@ class SearchBox extends StatelessWidget {
     return Row(children: [
       Expanded(
         child: Container(
-          height: 52,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(color: c.surf, borderRadius: BorderRadius.circular(16)),
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 9),
+          decoration: BoxDecoration(color: c.fill, borderRadius: BorderRadius.circular(10)),
           child: Row(children: [
-            Icon(Icons.search_rounded, color: c.muted, size: 22),
-            const SizedBox(width: 10),
+            Icon(CupertinoIcons.search, color: c.muted, size: 19),
+            const SizedBox(width: 6),
             Expanded(
               child: TextField(
                 controller: controller,
                 readOnly: readOnly,
                 onTap: onTap,
                 onChanged: onChanged,
-                style: TextStyle(fontSize: 15.5, color: c.text),
-                cursorColor: kYellow,
+                style: TextStyle(fontSize: 17, color: c.text, letterSpacing: -.3),
+                cursorColor: c.tint,
                 decoration: InputDecoration(
                   isCollapsed: true,
                   border: InputBorder.none,
                   hintText: hint,
-                  hintStyle: TextStyle(fontSize: 15.5, color: c.muted),
+                  hintStyle: TextStyle(fontSize: 17, color: c.muted, letterSpacing: -.3),
                 ),
               ),
             ),
@@ -236,13 +395,14 @@ class SearchBox extends StatelessWidget {
         ),
       ),
       if (onFilter != null) ...[
-        const SizedBox(width: 8),
-        SizedBox(width: 52, height: 52, child: Tap(radius: 16, color: c.pri, onTap: onFilter, child: Icon(Icons.tune_rounded, color: c.priText))),
+        const SizedBox(width: 10),
+        Tap(onTap: onFilter, child: Icon(CupertinoIcons.slider_horizontal_3, color: c.tint, size: 24)),
       ],
     ]);
   }
 }
 
+/// iOS segment boshqaruvi (UISegmentedControl).
 class Seg extends StatelessWidget {
   const Seg({super.key, required this.items, required this.value, required this.onChanged, this.bg});
   final List<String> items;
@@ -254,21 +414,23 @@ class Seg extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: bg ?? c.surf, borderRadius: BorderRadius.circular(14)),
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(color: bg ?? c.fill, borderRadius: BorderRadius.circular(9)),
       child: Row(children: [
         for (var i = 0; i < items.length; i++)
           Expanded(
             child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: () => onChanged(i),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                height: 38,
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOut,
+                height: 30,
                 alignment: Alignment.center,
                 decoration: i == value
-                    ? BoxDecoration(color: c.segOn, borderRadius: BorderRadius.circular(11), boxShadow: const [BoxShadow(color: Color(0x1F000000), blurRadius: 3, offset: Offset(0, 1))])
+                    ? BoxDecoration(color: c.segOn, borderRadius: BorderRadius.circular(7), boxShadow: const [BoxShadow(color: Color(0x1F000000), blurRadius: 8, offset: Offset(0, 3)), BoxShadow(color: Color(0x0A000000), blurRadius: 1, offset: Offset(0, 1))])
                     : const BoxDecoration(),
-                child: Text(items[i], style: TextStyle(fontSize: 14, fontWeight: i == value ? FontWeight.w700 : FontWeight.w500, color: i == value ? c.text : c.muted)),
+                child: Text(items[i], maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: i == value ? FontWeight.w600 : FontWeight.w500, color: c.text)),
               ),
             ),
           ),
@@ -277,24 +439,14 @@ class Seg extends StatelessWidget {
   }
 }
 
+/// iOS kaliti (UISwitch).
 class Toggle extends StatelessWidget {
   const Toggle({super.key, required this.value, required this.onChanged});
   final bool value;
   final ValueChanged<bool> onChanged;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-        onTap: () => onChanged(!value),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          width: 46,
-          height: 28,
-          padding: const EdgeInsets.all(3),
-          alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-          decoration: BoxDecoration(color: value ? kYellow : context.c.line, borderRadius: BorderRadius.circular(14)),
-          child: Container(width: 22, height: 22, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x40000000), blurRadius: 2, offset: Offset(0, 1))])),
-        ),
-      );
+  Widget build(BuildContext context) => CupertinoSwitch(value: value, onChanged: onChanged, activeTrackColor: context.c.live);
 }
 
 class Chip2 extends StatelessWidget {
@@ -307,13 +459,13 @@ class Chip2 extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     return Tap(
-      radius: 12,
+      radius: 100,
       onTap: onTap,
       color: selected ? c.pri : (outlined ? null : c.surf),
-      border: outlined ? Border.all(color: c.line, width: 1.5) : null,
+      border: outlined ? Border.all(color: c.line) : null,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-        child: Text(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: selected ? c.priText : c.text)),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: selected ? c.priText : c.text)),
       ),
     );
   }
@@ -322,11 +474,16 @@ class Chip2 extends StatelessWidget {
 // ─── Kichik elementlar ──────────────────────────────
 
 class Avatar extends StatelessWidget {
-  const Avatar(this.initials, {super.key, this.size = 54, this.color = kYellow, this.live = false});
+  const Avatar(this.initials, {super.key, this.size = 54, this.color = kYellow, this.live = false, this.photo, this.radius, this.ring});
   final String initials;
   final double size;
+
+  /// Burchak radiusi (yo'q bo'lsa — doira). Jonli nuqta hoshiyasi rangi.
+  final double? radius;
+  final Color? ring;
   final Color color;
   final bool live;
+  final String? photo;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -337,17 +494,24 @@ class Avatar extends StatelessWidget {
             width: size,
             height: size,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(size * .36)),
-            child: Text(initials, style: TextStyle(fontSize: size * .34, fontWeight: FontWeight.w700, color: kInk)),
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(radius ?? size / 2)),
+            child: photo == null ? _initials() : ClipRRect(
+              borderRadius: BorderRadius.circular(radius ?? size / 2),
+              child: Image.network(photo!, width: size, height: size, fit: BoxFit.cover,
+                  webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+                  errorBuilder: (_, __, ___) => _initials()),
+            ),
           ),
           if (live)
             Positioned(
-              right: -2,
-              bottom: -2,
-              child: Container(width: 14, height: 14, decoration: BoxDecoration(color: kLiveGreen, shape: BoxShape.circle, border: Border.all(color: context.c.bg, width: 3))),
+              right: radius == null ? -2 : -3,
+              bottom: radius == null ? -2 : -3,
+              child: Container(width: radius == null ? 14 : 17, height: radius == null ? 14 : 17, decoration: BoxDecoration(color: kLiveGreen, shape: BoxShape.circle, border: Border.all(color: ring ?? context.c.bg, width: 3))),
             ),
         ]),
       );
+  Widget _initials() => Center(child: Text(initials,
+      style: TextStyle(fontSize: size * .34, fontWeight: FontWeight.w700, color: kInk)));
 }
 
 /// Pulslanib turadigan "jonli" nuqta.
@@ -400,7 +564,7 @@ class PlusBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(color: c.warnBg, borderRadius: BorderRadius.circular(8)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.auto_awesome, size: 12, color: c.warn),
+        Icon(CupertinoIcons.sparkles, size: 12, color: c.warn),
         const SizedBox(width: 4),
         Text('Plus', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.warn)),
       ]),
@@ -421,7 +585,7 @@ class PlusTag extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(color: onDark ? kYellow.withValues(alpha: .14) : c.warnBg, borderRadius: BorderRadius.circular(13)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.auto_awesome, size: 13, color: fg),
+        Icon(CupertinoIcons.sparkles, size: 13, color: fg),
         const SizedBox(width: 6),
         Text("BEE'S PLUS", style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: .9, color: fg)),
       ]),
@@ -441,6 +605,7 @@ class GoldText extends StatelessWidget {
       );
 }
 
+/// iOS "inset grouped" ro'yxat: oq karta, ichida chiziq bilan ajratilgan qatorlar.
 class Section extends StatelessWidget {
   const Section({super.key, required this.children, this.padding = const EdgeInsets.symmetric(horizontal: 16)});
   final List<Widget> children;
@@ -448,39 +613,48 @@ class Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
+        clipBehavior: Clip.antiAlias,
         padding: padding,
-        decoration: BoxDecoration(color: context.c.surf, borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(color: context.c.surf, borderRadius: BorderRadius.circular(12)),
         child: Column(children: [
           for (var i = 0; i < children.length; i++) ...[
             children[i],
-            if (i < children.length - 1) Divider(height: 1, thickness: 1, color: context.c.line),
+            if (i < children.length - 1) Divider(height: .6, thickness: .6, indent: children[i] is MenuRow && (children[i] as MenuRow).icon != null ? 42 : 0, color: context.c.line),
           ],
         ]),
       );
 }
 
+/// iOS Sozlamalar uslubidagi qator: rangli kvadrat belgi, matn, qiymat va ›.
 class MenuRow extends StatelessWidget {
-  const MenuRow(this.icon, this.label, {super.key, this.value, this.onTap, this.color});
-  final IconData icon;
+  const MenuRow(this.icon, this.label, {super.key, this.value, this.onTap, this.color, this.tile, this.chevron = true});
+  final IconData? icon;
   final String label;
   final String? value;
   final VoidCallback? onTap;
   final Color? color;
+  final Color? tile;
+  final bool chevron;
+
+  static const _palette = [Color(0xFF007AFF), Color(0xFF34C759), Color(0xFFFF9500), Color(0xFFFF2D55), Color(0xFF5856D6), Color(0xFF30B0C7), Color(0xFFAF52DE)];
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return InkWell(
+    final bg = tile ?? (color != null ? color! : _palette[(icon?.codePoint ?? 0) % _palette.length]);
+    return Tap(
+      radius: 0,
       onTap: onTap,
-      child: SizedBox(
-        height: 54,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 46),
         child: Row(children: [
-          Icon(icon, size: 21, color: color ?? c.text),
-          const SizedBox(width: 12),
-          Expanded(child: Text(label, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: color ?? c.text))),
-          if (value != null) Text(value!, style: TextStyle(fontSize: 13.5, color: c.muted)),
-          const SizedBox(width: 6),
-          Icon(Icons.chevron_right_rounded, size: 20, color: c.faint),
+          if (icon != null) ...[
+            Container(width: 30, height: 30, decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(7)), child: Icon(icon, size: 18, color: Colors.white)),
+            const SizedBox(width: 12),
+          ],
+          Expanded(child: Padding(padding: const EdgeInsets.symmetric(vertical: 11), child: Text(label, style: TextStyle(fontSize: 16.5, letterSpacing: -.3, color: color ?? c.text)))),
+          if (value != null) ConstrainedBox(constraints: const BoxConstraints(maxWidth: 150), child: Text(value!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, color: c.muted))),
+          if (chevron && onTap != null) ...[const SizedBox(width: 6), Icon(CupertinoIcons.chevron_forward, size: 17, color: c.faint)],
         ]),
       ),
     );
@@ -514,7 +688,7 @@ class Keypad extends StatelessWidget {
             if (k[0].isEmpty)
               const SizedBox()
             else if (k[0] == '<')
-              Tap(radius: 12, onTap: onDelete, child: Icon(Icons.backspace_outlined, color: c.text, size: 22))
+              Tap(radius: 12, onTap: onDelete, child: Icon(CupertinoIcons.delete_left, color: c.text, size: 22))
             else
               Container(
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), boxShadow: const [BoxShadow(color: Color(0x1F000000), offset: Offset(0, 1))]),

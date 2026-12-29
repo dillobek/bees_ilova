@@ -8,6 +8,48 @@ http.Response json(int status, Object body) =>
     http.Response.bytes(utf8.encode(jsonEncode(body)), status, headers: {'content-type': 'application/json'});
 
 void main() {
+  test('addChild sends the parent session and child name', () async {
+    final a = Api(client: MockClient((request) async {
+      expect(request.method, 'POST');
+      expect(request.url.path, endsWith('/users/parent-1/children'));
+      expect(request.headers['authorization'], 'Bearer test-token');
+      expect(jsonDecode(request.body), {'firstName': 'Sinov', 'lastName': 'Bola'});
+      return json(201, {'id': 'child-1'});
+    }));
+    await a.addChild('parent-1', 'test-token', firstName: 'Sinov', lastName: 'Bola');
+  });
+
+  test('doctor catalog reads the API list and preserves specialty IDs', () async {
+    final a = Api(client: MockClient((req) async {
+      expect(req.method, 'GET');
+      expect(req.url.path, endsWith('/doctors'));
+      return json(200, [
+        {'id': 'doctor-1', 'specialtyId': 'cardiology'},
+      ]);
+    }));
+    expect((await a.list('/doctors')).single['specialtyId'], 'cardiology');
+  });
+
+  test('visits send bearer credentials, slot, payment method and patient name', () async {
+    final a = Api(client: MockClient((req) async {
+      expect(req.url.path, endsWith('/appointments'));
+      expect(req.headers['authorization'], 'Bearer test-token');
+      expect(jsonDecode(req.body), {
+        'doctorId': 'doctor-1',
+        'date': '2026-12-16',
+        'startTime': '09:00',
+        'endTime': '09:30',
+        'paymentMethod': 'BECOIN',
+        'patientName': 'Saydullo Xaydarov',
+      });
+      return json(201, {'status': 'PENDING'});
+    }));
+    await a.bookVisit('test-token', 'doctor-1', '2026-12-16', {
+      'startTime': '09:00',
+      'endTime': '09:30',
+    }, paymentMethod: 'BECOIN', patientName: 'Saydullo Xaydarov');
+  });
+
   test('phoneStart: telefon va rejim yuboriladi, challengeId qaytadi', () async {
     late Map<String, dynamic> sent;
     late String path;
@@ -44,7 +86,17 @@ void main() {
   test('phoneStart: tarmoq xatosi tushunarli xabarga aylanadi', () async {
     final a = Api(client: MockClient((_) async => throw http.ClientException('offline')));
     expect(() => a.phoneStart('+998901234567', 'login'),
-        throwsA(isA<ApiException>().having((e) => e.message, 'message', 'Internet aloqasini tekshiring')));
+        throwsA(isA<ApiException>()
+            .having((e) => e.message, 'message', 'Internetga ulanib bo‘lmadi. Aloqani tekshirib, qaytadan urinib ko‘ring.')
+            .having((e) => e.code, 'code', 'NETWORK')));
+  });
+
+  test('Server javob bermasa (502/503/504) — o‘sha internet xabari, texnik matn ko‘rinmaydi', () async {
+    for (final status in [502, 503, 504]) {
+      final a = Api(client: MockClient((_) async => json(status, {'message': "API'ga ulanib bo'lmadi (ECONNREFUSED)"})));
+      expect(() => a.phoneStart('+998901234567', 'login'),
+          throwsA(isA<ApiException>().having((e) => e.message, 'message', startsWith('Internetga ulanib bo‘lmadi'))));
+    }
   });
 
   test('phoneVerify: mavjud raqam — token', () async {

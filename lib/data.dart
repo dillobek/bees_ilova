@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'theme.dart';
+import 'app_state.dart' show appState;
 
 /// Demo ma'lumotlar. Keyin API'ga ulanadi: GET /doctors, jonli navbat va h.k.
 class Doctor {
@@ -17,6 +18,7 @@ class Doctor {
     this.current = 0,
     this.waiting = 0,
     this.startsAt,
+    this.apiData,
   });
 
   final String id, name, initials, spec;
@@ -25,9 +27,10 @@ class Doctor {
   final Color color;
   final bool plus;
   final String? startsAt; // null bo'lsa — hozir qabulda
+  final Map<String, dynamic>? apiData;
   int current, waiting;
 
-  bool get live => startsAt == null;
+  bool get live => apiData == null && startsAt == null;
   String get shortName => name.replaceFirst('Dr. ', 'Dr. ').split(' ').take(3).join(' ');
 }
 
@@ -41,7 +44,8 @@ final doctors = <Doctor>[
 
 const specialties = ['Terapevt', 'Kardiolog', 'Pediatr', 'Nevrolog', 'Stomatolog'];
 
-const plusPrice = 350000;
+/// Bee's Plus narxi (bir kishi, oyiga). Adminkada o'zgartiriladi — ilova serverdan oladi.
+int get plusPrice => appState.plusPrice;
 
 // ─── Klinikalar (API: Clinic) ───────────────────────
 

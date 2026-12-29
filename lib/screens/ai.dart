@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../data.dart';
 import '../theme.dart';
@@ -57,7 +58,7 @@ class _AiTabState extends State<AiTab> {
 
   _Msg _reply(String q) {
     if (q.contains('plus')) {
-      return _Msg("Bee's Plus — sug'urtaga o'xshash oilaviy obuna. Oyiga ${money(plusPrice)} so'm, har bir kishi uchun.", plus: true);
+      return _Msg("Bee's Plus — har bir oila a'zosi alohida himoyada. Oyiga ${money(plusPrice)} so'm, har bir kishi uchun.", plus: true);
     }
     if (q.contains('bola') || q.contains('farzand') || q.contains('isitma')) {
       return _Msg("Pediatr ko'rigi tavsiya etiladi.", doctor: doctors[2]);
@@ -79,15 +80,15 @@ class _AiTabState extends State<AiTab> {
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
         child: Row(children: [
-          Container(width: 44, height: 44, decoration: BoxDecoration(color: kYellow, borderRadius: BorderRadius.circular(16)), child: const Icon(Icons.auto_awesome, color: kInk, size: 22)),
+          Container(width: 52, height: 52, decoration: BoxDecoration(gradient: kGold, borderRadius: BorderRadius.circular(17)), child: const Icon(CupertinoIcons.sparkles, color: kInk, size: 26)),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Bees AI', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              const Text('Bees AI', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -.5)),
               Text("Shifokor o'rnini bosmaydi", style: TextStyle(fontSize: 12.5, color: c.muted)),
             ]),
           ),
-          CircleBtn(Icons.add_rounded, tooltip: 'Yangi suhbat', onTap: () => setState(() => msgs..clear()..add(_Msg('Salom! Nima bezovta qilyapti?')))),
+          CircleBtn(CupertinoIcons.add, tooltip: 'Yangi suhbat', onTap: () => setState(() => msgs..clear()..add(_Msg('Salom! Nima bezovta qilyapti?')))),
         ]),
       ),
       Expanded(
@@ -105,11 +106,17 @@ class _AiTabState extends State<AiTab> {
           ],
         ),
       ),
+      // Pastki tab bar ostida qolmasligi uchun: tab bar balandligi MediaQuery padding'ida keladi.
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+        padding: EdgeInsets.fromLTRB(16, 4, 16, 10 + MediaQuery.paddingOf(context).bottom),
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
-          decoration: BoxDecoration(color: c.surf, borderRadius: BorderRadius.circular(22)),
+          decoration: BoxDecoration(
+            color: c.surf,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: c.line, width: .6),
+            boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 16, offset: Offset(0, 4))],
+          ),
           child: Row(children: [
             Expanded(
               child: TextField(
@@ -120,8 +127,8 @@ class _AiTabState extends State<AiTab> {
                 decoration: InputDecoration(isCollapsed: true, border: InputBorder.none, hintText: 'Savol yozing…', hintStyle: TextStyle(color: c.muted)),
               ),
             ),
-            IconButton(onPressed: () => toast(context, 'Ovozli xabar — tez kunda'), icon: Icon(Icons.mic_none_rounded, color: c.muted), tooltip: 'Ovoz'),
-            SizedBox(width: 44, height: 44, child: Tap(radius: 22, color: kYellow, onTap: () => _send(ctrl.text), child: const Icon(Icons.send_rounded, color: kInk, size: 20))),
+            IconButton(onPressed: () => toast(context, 'Ovozli xabar — tez kunda'), icon: Icon(CupertinoIcons.mic, color: c.muted), tooltip: 'Ovoz'),
+            SizedBox(width: 44, height: 44, child: Tap(radius: 22, color: kYellow, onTap: () => _send(ctrl.text), child: const Icon(CupertinoIcons.arrow_up_circle_fill, color: kInk, size: 20))),
           ]),
         ),
       ),

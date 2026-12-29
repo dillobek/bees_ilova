@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../data.dart';
@@ -65,7 +66,7 @@ class LabsScreen extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(color: c.hero, borderRadius: BorderRadius.circular(22)),
               child: Row(children: [
-                const _IconBox(Icons.hourglass_top_rounded, bg: Color(0x24F5B800), fg: kYellow),
+                const _IconBox(CupertinoIcons.hourglass, bg: Color(0x24F5B800), fg: kYellow),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -92,7 +93,7 @@ class LabsScreen extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Row(children: [
-                    _IconBox(Icons.science_outlined, bg: c.bg),
+                    _IconBox(CupertinoIcons.lab_flask, bg: c.bg),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -101,11 +102,11 @@ class LabsScreen extends StatelessWidget {
                         Text('${l.date} · ${l.clinic.replaceFirst('Bees Clinic ', '')}', style: TextStyle(fontSize: 13, color: c.muted)),
                         const SizedBox(height: 6),
                         l.abnormal == 0
-                            ? _Pill('Me’yorda', bg: c.okBg, fg: c.ok, icon: Icons.check_rounded)
-                            : _Pill('${l.abnormal} ta ko‘rsatkich e’tibor talab', bg: c.warnBg, fg: c.warn, icon: Icons.error_outline_rounded),
+                            ? _Pill('Me’yorda', bg: c.okBg, fg: c.ok, icon: CupertinoIcons.checkmark)
+                            : _Pill('${l.abnormal} ta ko‘rsatkich e’tibor talab', bg: c.warnBg, fg: c.warn, icon: CupertinoIcons.exclamationmark_circle),
                       ]),
                     ),
-                    Icon(Icons.chevron_right_rounded, color: c.muted),
+                    Icon(CupertinoIcons.chevron_forward, color: c.muted),
                   ]),
                 ),
               ),
@@ -128,7 +129,7 @@ class LabDetailScreen extends StatelessWidget {
         child: Column(children: [
           Expanded(
             child: ListView(padding: const EdgeInsets.fromLTRB(20, 6, 20, 16), children: [
-              TopBar(title: 'Natija', trailing: CircleBtn(Icons.ios_share_rounded, tooltip: 'Ulashish', onTap: () => toast(context, 'Ulashish — tez kunda'))),
+              TopBar(title: 'Natija', trailing: CircleBtn(CupertinoIcons.share, tooltip: 'Ulashish', onTap: () => toast(context, 'Ulashish — tez kunda'))),
               const SizedBox(height: 18),
               Text(lab.title, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -.9)),
               const SizedBox(height: 4),
@@ -165,10 +166,10 @@ class LabDetailScreen extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Row(children: [
-                    _IconBox(Icons.picture_as_pdf_outlined, bg: c.bg, fg: c.danger, size: 42),
+                    _IconBox(CupertinoIcons.doc_richtext, bg: c.bg, fg: c.danger, size: 42),
                     const SizedBox(width: 12),
                     Expanded(child: Text(lab.fileName, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600))),
-                    Icon(Icons.download_rounded, color: c.muted),
+                    Icon(CupertinoIcons.arrow_down_circle, color: c.muted),
                   ]),
                 ),
               ),
@@ -178,7 +179,7 @@ class LabDetailScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(color: c.warnBg, borderRadius: BorderRadius.circular(18)),
                   child: Row(children: [
-                    Icon(Icons.info_outline_rounded, color: c.warn),
+                    Icon(CupertinoIcons.info_circle, color: c.warn),
                     const SizedBox(width: 10),
                     Expanded(child: Text('Natijani shifokoringiz bilan muhokama qiling', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: c.warn))),
                   ]),
@@ -189,7 +190,7 @@ class LabDetailScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
             decoration: BoxDecoration(color: c.navBg, border: Border(top: BorderSide(color: c.line))),
-            child: PrimaryButton('Shifokorga ko‘rsatish', icon: Icons.medical_services_outlined, onTap: () => push(context, DoctorScreen(doctors[lab.title.contains('Vitamin') ? 3 : 0]))),
+            child: PrimaryButton('Shifokorga ko‘rsatish', icon: CupertinoIcons.bandage, onTap: () => push(context, DoctorScreen(doctors[lab.title.contains('Vitamin') ? 3 : 0]))),
           ),
         ]),
       ),
@@ -243,7 +244,7 @@ class _PrescriptionsScreenState extends State<PrescriptionsScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(10)),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(Icons.medication_outlined, size: 15, color: seg == 0 ? kYellow : c.muted),
+                            Icon(CupertinoIcons.capsule, size: 15, color: seg == 0 ? kYellow : c.muted),
                             const SizedBox(width: 5),
                             Text('${m.name} ${m.dose}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                           ]),
@@ -270,7 +271,7 @@ class PrescriptionDetailScreen extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 6, 20, 24), children: [
-          TopBar(title: 'Retsept', trailing: CircleBtn(Icons.ios_share_rounded, tooltip: 'Ulashish', onTap: () => toast(context, 'Ulashish — tez kunda'))),
+          TopBar(title: 'Retsept', trailing: CircleBtn(CupertinoIcons.share, tooltip: 'Ulashish', onTap: () => toast(context, 'Ulashish — tez kunda'))),
           const SizedBox(height: 16),
           // Dorixonada ko'rsatish uchun kod
           Container(
@@ -291,7 +292,7 @@ class PrescriptionDetailScreen extends StatelessWidget {
                 height: 92,
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-                child: CustomPaint(painter: _QrPainter(p.code)),
+                child: CustomPaint(painter: QrPainter(p.code)),
               ),
             ]),
           ),
@@ -311,7 +312,7 @@ class PrescriptionDetailScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(color: c.surf, borderRadius: BorderRadius.circular(20)),
                 child: Row(children: [
-                  _IconBox(Icons.medication_outlined, bg: c.warnBg, fg: c.warn),
+                  _IconBox(CupertinoIcons.capsule, bg: c.warnBg, fg: c.warn),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -355,8 +356,8 @@ class _ReminderToggleState extends State<_ReminderToggle> {
 }
 
 /// Kod asosida QR'ga o'xshash naqsh (demo). Haqiqiy QR keyin publicToken'dan chiziladi.
-class _QrPainter extends CustomPainter {
-  _QrPainter(this.seed);
+class QrPainter extends CustomPainter {
+  QrPainter(this.seed);
   final String seed;
 
   @override
@@ -391,7 +392,7 @@ class _QrPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_QrPainter old) => old.seed != seed;
+  bool shouldRepaint(QrPainter old) => old.seed != seed;
 }
 
 // ═══ KLINIKALAR ═════════════════════════════════════
@@ -467,7 +468,7 @@ class _MapPin extends StatelessWidget {
           border: Border.all(color: Colors.white, width: 3),
           boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 8, offset: Offset(0, 3))],
         ),
-        child: Icon(Icons.local_hospital_rounded, size: selected ? 18 : 14, color: selected ? kYellow : kInk),
+        child: Icon(CupertinoIcons.plus_square_fill, size: selected ? 18 : 14, color: selected ? kYellow : kInk),
       );
 }
 
@@ -539,7 +540,7 @@ class _ClinicRow extends StatelessWidget {
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             if (k.plus) const PlusBadge() else const SizedBox(height: 24),
             const SizedBox(height: 10),
-            Icon(Icons.chevron_right_rounded, color: c.muted),
+            Icon(CupertinoIcons.chevron_forward, color: c.muted),
           ]),
         ]),
       ),
@@ -594,11 +595,11 @@ class ClinicDetailScreen extends StatelessWidget {
           ]),
           const SizedBox(height: 16),
           Row(children: [
-            _action(context, Icons.call_outlined, 'Qo‘ng‘iroq', () => toast(context, k.phone)),
+            _action(context, CupertinoIcons.phone, 'Qo‘ng‘iroq', () => toast(context, k.phone)),
             const SizedBox(width: 8),
-            _action(context, Icons.near_me_outlined, 'Yo‘nalish', () => toast(context, '${k.distanceKm} km · xarita tez kunda')),
+            _action(context, CupertinoIcons.location_fill, 'Yo‘nalish', () => toast(context, '${k.distanceKm} km · xarita tez kunda')),
             const SizedBox(width: 8),
-            _action(context, Icons.send_outlined, 'Telegram', () => toast(context, 'Telegram — tez kunda')),
+            _action(context, CupertinoIcons.paperplane, 'Telegram', () => toast(context, 'Telegram — tez kunda')),
           ]),
           _sectionLabel(context, 'XIZMATLAR'),
           Wrap(spacing: 8, runSpacing: 8, children: [for (final s in k.services) Chip2(s)]),

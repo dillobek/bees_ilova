@@ -1,0 +1,111 @@
+{
+  "_note": "bees_medical API javoblari tuzilishidagi namunaviy ma'lumot. {{today}}, {{tomorrow}}, {{d-N}} — bugundan N kun oldin.",
+  "user": {
+    "id": "u-1", "firstName": "Saydullo", "lastName": "Xaydarov", "phone": "+998901234567",
+    "language": "UZ", "gender": "MALE", "isBlocked": false
+  },
+  "clinics": [
+    {
+      "id": "c-1", "nameUz": "Bees Clinic", "nameRu": "Bees Clinic", "address": "Toshkent, Yunusobod 4-mavze, 12",
+      "phone": "+998712000000", "regionId": "r-1", "insuranceEnabled": true, "isActive": true,
+      "telegramUrl": "https://t.me/bees_clinic", "logoUrl": null
+    },
+    {
+      "id": "c-2", "nameUz": "Shifo Med", "nameRu": "Шифо Мед", "address": "Toshkent, Chilonzor 9-kvartal",
+      "phone": "+998712111111", "regionId": "r-1", "insuranceEnabled": false, "isActive": true,
+      "telegramUrl": null, "logoUrl": null
+    },
+    {
+      "id": "c-3", "nameUz": "Samarqand Diagnostika", "nameRu": "Самарканд Диагностика", "address": "Samarqand, Registon ko'chasi 5",
+      "phone": "+998662000000", "regionId": "r-2", "insuranceEnabled": false, "isActive": true,
+      "telegramUrl": null, "logoUrl": null
+    }
+  ],
+  "regions": [
+    { "id": "r-1", "nameUz": "Toshkent", "nameRu": "Ташкент" },
+    { "id": "r-2", "nameUz": "Samarqand", "nameRu": "Самарканд" }
+  ],
+  "specialties": [
+    { "id": "s-kard", "nameUz": "Kardiolog", "nameRu": "Кардиолог" },
+    { "id": "s-terap", "nameUz": "Terapevt", "nameRu": "Терапевт" },
+    { "id": "s-nevr", "nameUz": "Nevrolog", "nameRu": "Невролог" },
+    { "id": "s-ped", "nameUz": "Pediatr", "nameRu": "Педиатр" },
+    { "id": "s-stom", "nameUz": "Stomatolog", "nameRu": "Стоматолог" }
+  ],
+  "doctors": [
+    {
+      "id": "d-1", "firstName": "Aziz", "lastName": "Karimov", "photo": null, "phone": "+998901110011",
+      "workLocation": "Bees Clinic", "biouz": "Yurak-qon tomir kasalliklari bo'yicha 12 yillik tajriba. Exokardiografiya va Holter monitoring.",
+      "bioru": "12 лет опыта в кардиологии. ЭхоКГ и холтер-мониторинг.",
+      "firstVisitPrice": 250000, "followUpPrice": 150000, "isActive": true, "room": "12", "specialtyId": "s-kard",
+      "experienceYears": 12, "price": 250000, "avgServiceMin": 20, "clinicId": "c-1",
+      "reviews": [{ "id": "rv-1", "rating": 5, "comment": "Juda e'tiborli", "createdAt": "{{d-20}}" }, { "id": "rv-2", "rating": 4.6, "comment": null, "createdAt": "{{d-9}}" }]
+    },
+    {
+      "id": "d-2", "firstName": "Dilnoza", "lastName": "Aliyeva", "photo": null, "phone": null,
+      "workLocation": "Bees Clinic", "biouz": "Umumiy amaliyot shifokori. Profilaktik ko'riklar va surunkali kasalliklarni nazorat qilish.",
+      "bioru": "Врач общей практики.", "firstVisitPrice": 150000, "followUpPrice": 100000, "isActive": true, "room": "7",
+      "specialtyId": "s-terap", "experienceYears": 8, "price": 150000, "avgServiceMin": 15, "clinicId": "c-1",
+      "reviews": [{ "id": "rv-3", "rating": 4.9, "comment": null, "createdAt": "{{d-3}}" }]
+    },
+    {
+      "id": "d-3", "firstName": "Mansur", "lastName": "Saidov", "photo": null, "phone": null,
+      "workLocation": "Shifo Med", "biouz": "Bosh og'rig'i, bel og'rig'i va asab tizimi kasalliklari.",
+      "bioru": "Головные боли, боли в спине.", "firstVisitPrice": 200000, "followUpPrice": 120000, "isActive": true, "room": "3",
+      "specialtyId": "s-nevr", "experienceYears": 15, "price": 200000, "avgServiceMin": 25, "clinicId": "c-2", "reviews": []
+    },
+    {
+      "id": "d-4", "firstName": "Barno", "lastName": "Tursunova", "photo": null, "phone": null,
+      "workLocation": "Shifo Med", "biouz": "Bolalar shifokori: 0–16 yosh.", "bioru": "Детский врач: 0–16 лет.",
+      "firstVisitPrice": 180000, "followUpPrice": 100000, "isActive": true, "room": "5",
+      "specialtyId": "s-ped", "experienceYears": 6, "price": 180000, "avgServiceMin": 20, "clinicId": "c-2",
+      "reviews": [{ "id": "rv-4", "rating": 5, "comment": null, "createdAt": "{{d-1}}" }]
+    },
+    {
+      "id": "d-5", "firstName": "Nodir", "lastName": "Rashidov", "photo": null, "phone": null,
+      "workLocation": "Samarqand Diagnostika", "biouz": "Tish davolash va protezlash.", "bioru": "Лечение и протезирование зубов.",
+      "firstVisitPrice": 120000, "followUpPrice": 80000, "isActive": true, "room": "1",
+      "specialtyId": "s-stom", "experienceYears": 10, "price": 120000, "avgServiceMin": 30, "clinicId": "c-3", "reviews": []
+    }
+  ],
+  "appointments": [
+    { "id": "a-1", "userId": "u-1", "doctorId": "d-1", "date": "{{tomorrow}}T00:00:00.000Z", "startTime": "10:30", "endTime": "10:50", "status": "ACCEPTED", "paymentMethod": "PAY_AT_CLINIC", "createdAt": "{{d-1}}", "diagnosis": null },
+    { "id": "a-2", "userId": "u-1", "doctorId": "d-2", "date": "{{tomorrow}}T00:00:00.000Z", "startTime": "15:00", "endTime": "15:15", "status": "PENDING", "paymentMethod": "PAY_AT_CLINIC", "createdAt": "{{today}}", "diagnosis": null },
+    { "id": "a-3", "userId": "u-1", "doctorId": "d-3", "date": "{{d-12}}T00:00:00.000Z", "startTime": "09:00", "endTime": "09:25", "status": "COMPLETED", "paymentMethod": "PAY_AT_CLINIC", "createdAt": "{{d-14}}",
+      "diagnosis": { "id": "dg-1", "appointmentId": "a-3", "doctorId": "d-3", "description": "Taranglik tipidagi bosh og'rig'i", "prescription": "Uyqu rejimi, kuniga 30 daqiqa yurish", "createdAt": "{{d-12}}" } },
+    { "id": "a-4", "userId": "u-1", "doctorId": "d-4", "date": "{{d-30}}T00:00:00.000Z", "startTime": "11:00", "endTime": "11:20", "status": "CANCELLED", "paymentMethod": "PAY_AT_CLINIC", "createdAt": "{{d-31}}", "diagnosis": null }
+  ],
+  "prescriptions": [
+    { "id": "rx-1", "code": "RX-4821", "doctorId": "d-3", "userId": "u-1", "clinicId": "c-2", "appointmentId": "a-3",
+      "diagnosis": "Taranglik tipidagi bosh og'rig'i",
+      "medications": [
+        { "name": "Ibuprofen 400 mg", "dosage": "1 tabletka", "frequency": "kuniga 2 mahal", "duration": "5 kun" },
+        { "name": "Magniy B6", "dosage": "2 tabletka", "frequency": "kuniga 1 mahal", "duration": "1 oy" }
+      ],
+      "instructions": "Ovqatdan keyin iching. Bosh og'rig'i 5 kundan ortiq davom etsa, qayta murojaat qiling.", "createdAt": "{{d-12}}" },
+    { "id": "rx-2", "code": "RX-4402", "doctorId": "d-1", "userId": "u-1", "clinicId": "c-1", "appointmentId": null,
+      "diagnosis": "Arterial gipertenziya, 1-daraja",
+      "medications": [{ "name": "Amlodipin 5 mg", "dosage": "1 tabletka", "frequency": "ertalab", "duration": "doimiy" }],
+      "instructions": null, "createdAt": "{{d-60}}" }
+  ],
+  "documents": [
+    { "id": "doc-1", "clinicId": "c-1", "userId": "u-1", "type": "LAB", "title": "Umumiy qon tahlili", "description": "Gemoglobin: 138 g/l — me'yorda",
+      "fileUrl": "/api/media/documents/sample.pdf", "mimeType": "application/pdf", "originalName": "qon-tahlili.pdf", "createdAt": "{{d-5}}" },
+    { "id": "doc-2", "clinicId": "c-1", "userId": "u-1", "type": "IMAGING", "title": "EKG xulosasi", "description": null,
+      "fileUrl": "/api/media/documents/ekg.jpg", "mimeType": "image/jpeg", "originalName": "ekg.jpg", "createdAt": "{{d-40}}" }
+  ],
+  "notifications": [
+    { "id": "n-1", "userId": "u-1", "title": "Navbat tasdiqlandi", "body": "Aziz Karimov qabulingizni tasdiqladi: ertaga, 10:30.", "channel": "IN_APP", "readAt": null, "createdAt": "{{today}}" },
+    { "id": "n-2", "userId": "u-1", "title": "Tahlil natijasi tayyor", "body": "Umumiy qon tahlili natijasi hujjatlaringizga qo'shildi.", "channel": "IN_APP", "readAt": "{{d-4}}", "createdAt": "{{d-5}}" }
+  ],
+  "plus": { "active": false, "purchase": null },
+  "wallet": {
+    "balance": 12500, "earned": 20000, "spent": 7500,
+    "transactions": [
+      { "id": "t-1", "amount": 10000, "type": "EARN", "description": "Ro'yxatdan o'tish bonusi", "createdAt": "{{d-40}}" },
+      { "id": "t-2", "amount": -7500, "type": "SPEND", "description": "Qabul uchun to'lov", "createdAt": "{{d-12}}" },
+      { "id": "t-3", "amount": 10000, "type": "EARN", "description": "Do'stni taklif qilish", "createdAt": "{{d-2}}" }
+    ]
+  },
+  "policy": { "noShowCount": 0, "noShowLimit": 3, "remainingPayAtClinic": 3, "canPayAtClinic": true, "bookableDates": ["{{today}}", "{{tomorrow}}"], "clickEnabled": true, "clickCardEnabled": true }
+}
